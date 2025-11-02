@@ -1,0 +1,4 @@
+wal_level = replica
+archive_mode = on
+archive_command = cp %p /wal_archive/%f
+max_wal_senders = 10

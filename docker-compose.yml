@@ -1,0 +1,66 @@
+version: '3.8'
+
+services:
+  primary:
+    image: postgres:15
+    container_name: primary
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres123
+      POSTGRES_DB: sanjuanero
+    ports:
+      - "5432:5432"  # Primary mantiene 5432
+    volumes:
+      - ./primary/data:/var/lib/postgresql/data
+      - ./primary/archive:/wal_archive
+    networks:
+      - ranjuanero_net
+    command: |
+      postgres 
+      -c wal_level=replica
+      -c max_wal_senders=10
+      -c max_replication_slots=10
+      -c archive_mode=on
+      -c archive_command='cp %p /wal_archive/%f'
+
+  standby:
+    image: postgres:15
+    container_name: standby
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres123
+      POSTGRES_DB: sanjuanero
+    ports:
+      - "5435:5432"  # Cambiado de 5433 a 5435
+    volumes:
+      - ./standby/data:/var/lib/postgresql/data
+    networks:
+      - ranjuanero_net
+    depends_on:
+      - primary
+    command: |
+      postgres 
+      -c hot_standby=on
+
+  read:
+    image: postgres:15
+    container_name: read
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres123
+      POSTGRES_DB: sanjuanero
+    ports:
+      - "5436:5432"  # Cambiado de 5434 a 5436
+    volumes:
+      - ./read/data:/var/lib/postgresql/data
+    networks:
+      - ranjuanero_net
+    depends_on:
+      - primary
+    command: |
+      postgres 
+      -c hot_standby=on
+
+networks:
+  ranjuanero_net:
+    driver: bridge
